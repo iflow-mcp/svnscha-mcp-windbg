@@ -1,7 +1,11 @@
 import os
 import traceback
 import glob
-import winreg
+import sys
+try:
+    import winreg
+except ImportError:
+    winreg = None
 import logging
 from typing import Dict, Optional
 from contextlib import asynccontextmanager
@@ -33,6 +37,8 @@ active_sessions: Dict[str, CDBSession] = {}
 
 def get_local_dumps_path() -> Optional[str]:
     """Get the local dumps path from the Windows registry."""
+    if winreg is None:
+        return None
     try:
         with winreg.OpenKey(
             winreg.HKEY_LOCAL_MACHINE,
@@ -41,7 +47,7 @@ def get_local_dumps_path() -> Optional[str]:
             dump_folder, _ = winreg.QueryValueEx(key, "DumpFolder")
             if os.path.exists(dump_folder) and os.path.isdir(dump_folder):
                 return dump_folder
-    except (OSError, WindowsError):
+    except (OSError, OSError if sys.platform != "win32" else WindowsError):
         # Registry key might not exist or other issues
         pass
 
